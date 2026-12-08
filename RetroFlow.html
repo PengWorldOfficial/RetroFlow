@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>RetroFlow — AI Retrospective Revision</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      overflow-x: hidden;
+      width: 100%;
+    }
+    /* Hide scrollbars on horizontal pill strips while allowing smooth touch scroll */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Smooth slide-up bottom sheet transitions */
+    .sheet-backdrop {
+      transition: opacity 0.25s ease;
+    }
+    .sheet-panel {
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      padding-bottom: calc(20px + var(--safe-bottom));
+    }
+    .sheet-hidden .sheet-backdrop {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .sheet-hidden .sheet-panel {
+      transform: translateY(100%);
+    }
+    .sheet-backdrop {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .sheet-panel {
+      transform: translateY(0);
+    }
+    .bottom-nav-safe {
+      padding-bottom: calc(10px + var(--safe-bottom));
+    }
+    .main-bottom-pad {
+      padding-bottom: calc(96px + var(--safe-bottom));
+    }
+    /* Tactile press effect */
+    .tap-scale:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900 select-none">
+
+  <!-- Top iOS-style Glass Header -->
+  <header class="sticky top-0 z-30 bg-[#F8FAFC]/85 backdrop-blur-md border-b border-slate-200/70">
+    <div class="max-w-lg mx-auto px-4 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center font-extrabold text-sm shadow-xs shrink-0">
+          RF
+        </div>
+        <div class="min-w-0">
+          <h1 id="header-title" class="text-[15px] font-bold text-slate-900 truncate leading-tight">RetroFlow</h1>
+          <p id="header-subtitle" class="text-[11px] font-medium text-slate-500 truncate">Spaced Retrospective Revision</p>
+        </div>
+      </div>
+
+      <button onclick="openSettingsSheet()" aria-label="Settings and Backup" class="w-11 h-11 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-200/60 tap-scale transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content Viewport (Max-width centered for mobile-first ergonomics) -->
+  <main class="flex-1 w-full max-w-lg mx-auto px-4 pt-4 main-bottom-pad">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: TODAY / FOCUS                                      -->
+    <!-- ========================================================= -->
+    <section id="view-focus" class="space-y-4">
+      
+      <!-- Greeting & Exam Countdown Pill -->
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <p id="today-date-label" class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Today</p>
+          <h2 class="text-xl font-extrabold text-slate-900 tracking-tight">Ready to test yourself?</h2>
+        </div>
+        <div id="exam-countdown-badge" class="hidden px-3 py-1.5 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-bold shrink-0">
+          <!-- Populated if exam date set -->
+        </div>
+      </div>
+
+      <!-- Compact 25-Min Active Recall Pomodoro Timer Widget -->
+      <div class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-xs flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="timer-display" class="text-2xl font-extrabold tabular-nums tracking-tight text-slate-900">25:00</span>
+              <span id="timer-mode-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Focus</span>
+            </div>
+            <p class="text-xs text-slate-500">Blurting / Past Paper Sprint</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="timer-toggle-btn" onclick="toggleTimer()" class="h-11 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold tap-scale transition shadow-xs">
+            Start
+          </button>
+          <button onclick="resetTimer()" aria-label="Reset Timer" class="w-11 h-11 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center tap-scale transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mastery Progress Card -->
+      <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Syllabus Mastery</h3>
+            <p id="focus-total-label" class="text-xs text-slate-500 mt-0.5">0 topics tracked</p>
+          </div>
+          <div class="flex items-baseline gap-1">
+            <span id="focus-mastery-pct" class="text-3xl font-extrabold text-emerald-600">0%</span>
+          </div>
+        </div>
+
+        <!-- Segmented RAG Bar -->
+        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex gap-0.5 p-0.5">
+          <div id="focus-bar-green" class="bg-emerald-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+          <div id="focus-bar-yellow" class="bg-amber-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+          <div id="focus-bar-orange" class="bg-orange-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+          <div id="focus-bar-red" class="bg-rose-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+
+        <!-- 4 Tappable RAG Filter Chips -->
+        <div class="grid grid-cols-4 gap-2">
+          <button onclick="jumpToTopicsFilter('red')" class="py-2.5 px-1 rounded-2xl bg-rose-50 border border-rose-200/80 text-center tap-scale transition">
+            <span id="focus-cnt-red" class="block text-base font-extrabold text-rose-700">0</span>
+            <span class="block text-[11px] font-semibold text-rose-600">Red</span>
+          </button>
+          <button onclick="jumpToTopicsFilter('orange')" class="py-2.5 px-1 rounded-2xl bg-orange-50 border border-orange-200/80 text-center tap-scale transition">
+            <span id="focus-cnt-orange" class="block text-base font-extrabold text-orange-700">0</span>
+            <span class="block text-[11px] font-semibold text-orange-600">Orange</span>
+          </button>
+          <button onclick="jumpToTopicsFilter('yellow')" class="py-2.5 px-1 rounded-2xl bg-amber-50 border border-amber-200/80 text-center tap-scale transition">
+            <span id="focus-cnt-yellow" class="block text-base font-extrabold text-amber-700">0</span>
+            <span class="block text-[11px] font-semibold text-amber-600">Yellow</span>
+          </button>
+          <button onclick="jumpToTopicsFilter('green')" class="py-2.5 px-1 rounded-2xl bg-emerald-50 border border-emerald-200/80 text-center tap-scale transition">
+            <span id="focus-cnt-green" class="block text-base font-extrabold text-emerald-700">0</span>
+            <span class="block text-[11px] font-semibold text-emerald-600">Green</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Smart Study Queue -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Smart Study Queue</h3>
+            <p class="text-xs text-slate-500">Highest priority based on confidence &amp; decay</p>
+          </div>
+          <button onclick="switchTab('topics')" class="text-xs font-bold text-indigo-600 py-2 px-2">See all</button>
+        </div>
+
+        <div id="smart-queue-container" class="space-y-3">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: SUBJECTS & TOPICS (MOBILE CARDS, NO TABLES)        -->
+    <!-- ========================================================= -->
+    <section id="view-topics" class="hidden space-y-4">
+      
+      <!-- Horizontal Subject Filter Pills + Add Subject Button -->
+      <div class="flex items-center gap-2">
+        <div id="subject-pills-strip" class="flex-1 flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+          <!-- Populated dynamically -->
+        </div>
+        <button onclick="openAddManualSheet()" aria-label="Add Subject or Topic" class="w-11 h-11 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0 tap-scale shadow-xs">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Search + RAG Status Filter Row -->
+      <div class="flex items-center gap-2">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input type="text" id="topic-search-input" oninput="renderTopicsTab()" placeholder="Search topic or unit..."
+            class="w-full h-11 pl-10 pr-3 bg-white border border-slate-200/90 rounded-2xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+        </div>
+
+        <select id="topic-rag-filter" onchange="renderTopicsTab()" aria-label="Filter by confidence"
+          class="h-11 px-3 bg-white border border-slate-200/90 rounded-2xl text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+          <option value="all">All Colors</option>
+          <option value="red">Red Only</option>
+          <option value="orange">Orange Only</option>
+          <option value="yellow">Yellow Only</option>
+          <option value="green">Green Only</option>
+          <option value="unstarted">Unstarted</option>
+        </select>
+      </div>
+
+      <!-- Subject Quick Action Strip (when a single subject is selected) -->
+      <div id="active-subject-banner" class="hidden bg-white rounded-2xl border border-slate-200/80 px-4 py-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span id="active-subject-title" class="text-sm font-bold text-slate-900 truncate block">Subject</span>
+            <span id="active-subject-count" class="text-xs text-slate-500">0 topics</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openAddManualSheet(true)" class="h-10 px-3 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold tap-scale">
+              + Topic
+            </button>
+            <button type="button" onclick="deleteCurrentSubject()" aria-label="Delete Subject" class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center tap-scale">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <!-- Connected Subject Mastery Bar -->
+        <div>
+          <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500 mb-1">
+            <span>Subject Mastery</span>
+            <span id="active-subject-mastery" class="text-emerald-700 font-bold">0%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div id="active-subject-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subject Overview Grid (visible when viewing All Subjects) -->
+      <div id="all-subjects-overview" class="grid grid-cols-1 gap-2.5">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Stacked Mobile Topic Cards List -->
+      <div id="topics-cards-list" class="space-y-3">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: AI SYLLABUS GENERATOR                              -->
+    <!-- ========================================================= -->
+    <section id="view-ai" class="hidden space-y-4">
+      <div class="bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-700 rounded-3xl p-5 text-white shadow-md">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold uppercase tracking-wider mb-2.5">
+          <span>AI Syllabus Builder</span>
+        </div>
+        <h2 class="text-xl font-extrabold tracking-tight leading-snug">Type your subjects, get a full revision tracker in seconds.</h2>
+        <p class="text-xs text-indigo-100 mt-1.5 leading-relaxed">
+          Enter your exam board, subjects, or specific papers below. Gemini will break down the syllabus into bite-sized topics ready for retrospective tracking.
+        </p>
+      </div>
+
+      <!-- Prompt Input Card -->
+      <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs space-y-4">
+        <div>
+          <label for="ai-prompt-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+            What are you studying?
+          </label>
+          <textarea id="ai-prompt-input" rows="3"
+            placeholder="e.g., Edexcel IGCSE Biology, Chemistry and Physics (Separate Sciences)&#10;or: AQA A-Level Psychology &amp; Sociology"
+            class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-white transition select-text"></textarea>
+        </div>
+
+        <!-- Quick Example Chips -->
+        <div>
+          <span class="block text-[11px] font-semibold text-slate-400 mb-2">Tap an example prompt:</span>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="fillAiPrompt('Edexcel IGCSE Biology, Chemistry and Physics')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 tap-scale">
+              Edexcel IGCSE Sciences
+            </button>
+            <button type="button" onclick="fillAiPrompt('AQA GCSE History: Germany 1890-1945 &amp; Cold War')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 tap-scale">
+              AQA GCSE History
+            </button>
+            <button type="button" onclick="fillAiPrompt('IB Diploma HL Economics &amp; Business Management')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 tap-scale">
+              IB HL Econ &amp; Bus
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="ai-exam-date" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+              Exam Date <span class="font-normal text-slate-400">(opt.)</span>
+            </label>
+            <input type="date" id="ai-exam-date"
+              class="w-full h-11 px-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+          </div>
+
+          <div>
+            <label for="ai-mode-select" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+              Import Mode
+            </label>
+            <select id="ai-mode-select"
+              class="w-full h-11 px-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+              <option value="append">Add to existing</option>
+              <option value="replace">Replace timetable</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="ai-generate-btn" onclick="generateSyllabusWithAI()"
+          class="w-full h-12 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold flex items-center justify-center gap-2 tap-scale transition shadow-sm">
+          <svg class="w-4 h-4 text-amber-300" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+          </svg>
+          <span>Generate Timetable with AI</span>
+        </button>
+
+        <!-- Error / Status Box -->
+        <div id="ai-status-box" class="hidden p-3.5 rounded-2xl text-xs font-medium"></div>
+      </div>
+
+      <!-- 1-Tap Instant Edexcel IGCSE Preset Card -->
+      <div class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-xs flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Instant Offline Pack</span>
+          <h3 class="text-sm font-bold text-slate-900">Edexcel IGCSE Sciences</h3>
+          <p class="text-xs text-slate-500 truncate">Biology (4BI1), Chemistry (4CH1), Physics (4PH1)</p>
+        </div>
+        <button onclick="loadEdexcelInstantPreset()" class="h-11 px-4 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold shrink-0 tap-scale transition">
+          Load Pack
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- BOTTOM iOS TAB BAR NAVIGATION                             -->
+  <!-- ========================================================= -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/90 backdrop-blur-lg border-t border-slate-200/80 bottom-nav-safe">
+    <div class="max-w-lg mx-auto px-4 pt-2 flex items-center justify-around">
+      <button type="button" onclick="switchTab('focus')" id="nav-btn-focus" class="nav-tab-btn flex-1 min-h-[48px] py-1.5 flex flex-col items-center justify-center gap-1 text-indigo-600 tap-scale">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+        <span class="text-[11px] font-bold">Focus</span>
+      </button>
+
+      <button type="button" onclick="switchTab('topics')" id="nav-btn-topics" class="nav-tab-btn flex-1 min-h-[48px] py-1.5 flex flex-col items-center justify-center gap-1 text-slate-400 tap-scale">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+        </svg>
+        <span class="text-[11px] font-bold">Topics</span>
+      </button>
+
+      <button type="button" onclick="switchTab('ai')" id="nav-btn-ai" class="nav-tab-btn flex-1 min-h-[48px] py-1.5 flex flex-col items-center justify-center gap-1 text-slate-400 tap-scale">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+        </svg>
+        <span class="text-[11px] font-bold">AI Build</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ========================================================= -->
+  <!-- SLIDE-UP SHEET 1: LOG SESSION + AI MINI QUIZ              -->
+  <!-- ========================================================= -->
+  <div id="session-sheet" class="sheet-hidden fixed inset-0 z-50 flex flex-col justify-end">
+    <div onclick="closeSessionSheet()" class="sheet-backdrop fixed inset-0 bg-slate-900/45 backdrop-blur-xs"></div>
+
+    <div class="sheet-panel relative w-full max-w-lg mx-auto bg-white rounded-t-3xl shadow-2xl border-t border-slate-200 max-h-[90vh] overflow-y-auto">
+      <!-- Drag Handle -->
+      <div class="pt-3 pb-1 flex justify-center">
+        <div class="w-10 h-1.5 rounded-full bg-slate-300"></div>
+      </div>
+
+      <div class="px-5 pt-2 pb-4 border-b border-slate-100 flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <span id="sheet-subject-badge" class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Subject • Unit</span>
+          <h3 id="sheet-topic-title" class="text-lg font-extrabold text-slate-900 leading-snug mt-0.5">Topic Name</h3>
+        </div>
+        <button onclick="closeSessionSheet()" aria-label="Close" class="w-10 h-10 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center shrink-0 tap-scale">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-5">
+        <!-- Optional AI Active Recall Mini-Quiz -->
+        <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h4 class="text-xs font-bold text-indigo-950">Test Yourself First (AI Mini-Quiz)</h4>
+              <p class="text-[11px] text-indigo-700/80">Generate 3 quick recall questions before rating</p>
+            </div>
+            <button type="button" id="quiz-gen-btn" onclick="generateTopicMiniQuiz()" class="h-9 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 tap-scale transition">
+              Quiz Me
+            </button>
+          </div>
+          <div id="quiz-questions-container" class="hidden space-y-2 pt-1">
+            <!-- AI Quiz Questions injected here -->
+          </div>
+        </div>
+
+        <!-- 4 Huge Tactile Confidence Buttons -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">How did that recall go?</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" data-rag="red" onclick="selectSheetColor('red')" class="rag-choice-btn min-h-[60px] p-3.5 rounded-2xl border-2 text-left transition flex items-center gap-3 tap-scale">
+              <span class="w-5 h-5 rounded-full bg-rose-500 shrink-0 shadow-xs"></span>
+              <div>
+                <div class="text-sm font-extrabold text-slate-900">Red</div>
+                <div class="text-[11px] font-medium text-slate-500">Need to relearn</div>
+              </div>
+            </button>
+
+            <button type="button" data-rag="orange" onclick="selectSheetColor('orange')" class="rag-choice-btn min-h-[60px] p-3.5 rounded-2xl border-2 text-left transition flex items-center gap-3 tap-scale">
+              <span class="w-5 h-5 rounded-full bg-orange-500 shrink-0 shadow-xs"></span>
+              <div>
+                <div class="text-sm font-extrabold text-slate-900">Orange</div>
+                <div class="text-[11px] font-medium text-slate-500">Shaky / gaps</div>
+              </div>
+            </button>
+
+            <button type="button" data-rag="yellow" onclick="selectSheetColor('yellow')" class="rag-choice-btn min-h-[60px] p-3.5 rounded-2xl border-2 text-left transition flex items-center gap-3 tap-scale">
+              <span class="w-5 h-5 rounded-full bg-amber-400 shrink-0 shadow-xs"></span>
+              <div>
+                <div class="text-sm font-extrabold text-slate-900">Yellow</div>
+                <div class="text-[11px] font-medium text-slate-500">Almost there</div>
+              </div>
+            </button>
+
+            <button type="button" data-rag="green" onclick="selectSheetColor('green')" class="rag-choice-btn min-h-[60px] p-3.5 rounded-2xl border-2 text-left transition flex items-center gap-3 tap-scale">
+              <span class="w-5 h-5 rounded-full bg-emerald-500 shrink-0 shadow-xs"></span>
+              <div>
+                <div class="text-sm font-extrabold text-slate-900">Green</div>
+                <div class="text-[11px] font-medium text-slate-500">Mastered!</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Date & Recall Note -->
+        <div class="space-y-3">
+          <div>
+            <label for="sheet-date-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Session Date</label>
+            <input type="date" id="sheet-date-input" class="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+          </div>
+
+          <div>
+            <label for="sheet-note-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">What tripped me up? <span class="font-normal text-slate-400">(optional)</span></label>
+            <input type="text" id="sheet-note-input" placeholder="e.g., Forgot osmosis water potential definition" class="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600 select-text" />
+          </div>
+        </div>
+
+        <!-- Past Session History inside sheet (with delete option for mistakes) -->
+        <div id="sheet-history-section" class="hidden space-y-2 pt-1">
+          <span class="block text-xs font-bold uppercase tracking-wider text-slate-400">Previous Logs</span>
+          <div id="sheet-history-list" class="space-y-1.5"></div>
+        </div>
+
+        <!-- Primary Save CTA -->
+        <button type="button" onclick="saveNewSessionLog()" class="w-full h-12 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold tap-scale transition shadow-sm">
+          Save Session
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SLIDE-UP SHEET 2: MANUAL ADD SUBJECT / TOPIC              -->
+  <!-- ========================================================= -->
+  <div id="manual-sheet" class="sheet-hidden fixed inset-0 z-50 flex flex-col justify-end">
+    <div onclick="closeManualSheet()" class="sheet-backdrop fixed inset-0 bg-slate-900/45 backdrop-blur-xs"></div>
+
+    <div class="sheet-panel relative w-full max-w-lg mx-auto bg-white rounded-t-3xl shadow-2xl border-t border-slate-200 max-h-[90vh] overflow-y-auto">
+      <div class="pt-3 pb-1 flex justify-center">
+        <div class="w-10 h-1.5 rounded-full bg-slate-300"></div>
+      </div>
+
+      <div class="px-5 pt-2 pb-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Add Subject or Topics</h3>
+        <button onclick="closeManualSheet()" class="w-10 h-10 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center tap-scale">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Subject</label>
+          <select id="manual-subject-select" onchange="toggleNewSubjectField()" class="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-slate-900">
+            <option value="__new__">+ Create New Subject</option>
+          </select>
+        </div>
+
+        <div id="new-subject-fields" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">New Subject Name</label>
+            <input type="text" id="manual-new-subject-name" placeholder="e.g., Chemistry (4CH1)" class="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-slate-900 select-text" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Unit / Module Label <span class="font-normal text-slate-400">(optional)</span></label>
+          <input type="text" id="manual-unit-input" placeholder="e.g., Unit 2: Inorganic Chemistry" class="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-slate-900 select-text" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Topics <span class="font-normal text-slate-400">(one per line)</span></label>
+          <textarea id="manual-topics-textarea" rows="4" placeholder="Group 1 Alkali Metals&#10;Group 7 Halogens&#10;Reactivity Series &amp; Redox" class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-slate-900 select-text"></textarea>
+        </div>
+
+        <button onclick="saveManualEntries()" class="w-full h-12 rounded-2xl bg-slate-900 text-white text-sm font-bold tap-scale">
+          Save to Timetable
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SLIDE-UP SHEET 3: SETTINGS, BACKUP & RESET                -->
+  <!-- ========================================================= -->
+  <div id="settings-sheet" class="sheet-hidden fixed inset-0 z-50 flex flex-col justify-end">
+    <div onclick="closeSettingsSheet()" class="sheet-backdrop fixed inset-0 bg-slate-900/45 backdrop-blur-xs"></div>
+
+    <div class="sheet-panel relative w-full max-w-lg mx-auto bg-white rounded-t-3xl shadow-2xl border-t border-slate-200 max-h-[90vh] overflow-y-auto">
+      <div class="pt-3 pb-1 flex justify-center">
+        <div class="w-10 h-1.5 rounded-full bg-slate-300"></div>
+      </div>
+
+      <div class="px-5 pt-2 pb-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Timetable Settings</h3>
+        <button onclick="closeSettingsSheet()" class="w-10 h-10 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center tap-scale">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Timetable Title</label>
+          <input type="text" id="settings-title-input" onchange="updateSettingsMeta()" class="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-slate-900 select-text" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Target Exam Date</label>
+          <input type="date" id="settings-exam-date-input" onchange="updateSettingsMeta()" class="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-slate-900" />
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 space-y-2.5">
+          <span class="block text-xs font-bold uppercase tracking-wider text-slate-400">Backup &amp; Data</span>
+
+          <button onclick="exportBackupJSON()" class="w-full h-11 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-between tap-scale">
+            <span>Export JSON Backup</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          </button>
+
+          <label class="w-full h-11 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-between cursor-pointer tap-scale">
+            <span>Import JSON Backup</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            <input type="file" accept=".json" class="hidden" onchange="importBackupJSON(event)" />
+          </label>
+
+          <button id="reset-all-btn" onclick="handleResetAllClick()" class="w-full h-11 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold flex items-center justify-between tap-scale">
+            <span id="reset-all-label">Reset All Data</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Toast Pill -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50 whitespace-nowrap">
+    Saved!
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE & LOCALSTORAGE PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = "retroflow_mobile_v1";
+    const apiKey = "";
+
+    let state = {
+      title: "Edexcel IGCSE Sciences",
+      examDate: "",
+      activeTab: "focus",
+      selectedSubjectId: "all",
+      subjects: []
+    };
+
+    let activeSheetContext = null;
+    let timerSeconds = 25 * 60;
+    let timerInterval = null;
+    let resetConfirmArmed = false;
+
+    const RAG_CONFIG = {
+      red: {
+        label: "Red",
+        accentBar: "border-l-rose-500",
+        badge: "bg-rose-100 text-rose-800 border-rose-200",
+        pill: "bg-rose-500 text-white"
+      },
+      orange: {
+        label: "Orange",
+        accentBar: "border-l-orange-500",
+        badge: "bg-orange-100 text-orange-800 border-orange-200",
+        pill: "bg-orange-500 text-white"
+      },
+      yellow: {
+        label: "Yellow",
+        accentBar: "border-l-amber-400",
+        badge: "bg-amber-100 text-amber-800 border-amber-200",
+        pill: "bg-amber-400 text-slate-950"
+      },
+      green: {
+        label: "Green",
+        accentBar: "border-l-emerald-500",
+        badge: "bg-emerald-100 text-emerald-800 border-emerald-200",
+        pill: "bg-emerald-500 text-white"
+      }
+    };
+
+    function getEdexcelPreset() {
+      const today = getISOOffset(0);
+      const threeDaysAgo = getISOOffset(-3);
+      const sixDaysAgo = getISOOffset(-6);
+
+      return {
+        title: "Edexcel IGCSE Sciences",
+        examDate: "",
+        activeTab: "focus",
+        selectedSubjectId: "all",
+        subjects: [
+          {
+            id: "bio-4bi1",
+            name: "Biology (4BI1)",
+            color: "emerald",
+            topics: [
+              { id: "b1", unit: "1. Living Organisms", title: "Characteristics & Variety of Living Organisms", logs: [{ date: sixDaysAgo, color: "yellow", note: "Reviewed pathogens" }, { date: today, color: "green", note: "Confident" }] },
+              { id: "b2", unit: "2. Structures & Functions", title: "Cell Structure & Stem Cells", logs: [{ date: threeDaysAgo, color: "orange", note: "Review plant vs fungal cell walls" }] },
+              { id: "b3", unit: "2. Structures & Functions", title: "Biological Molecules & Food Tests", logs: [] },
+              { id: "b4", unit: "2. Structures & Functions", title: "Diffusion, Osmosis & Active Transport", logs: [{ date: sixDaysAgo, color: "red", note: "Missed water potential keywords" }] },
+              { id: "b5", unit: "2. Structures & Functions", title: "Photosynthesis & Human Nutrition", logs: [] },
+              { id: "b6", unit: "2. Structures & Functions", title: "Respiration & Gas Exchange", logs: [] },
+              { id: "b7", unit: "2. Structures & Functions", title: "Transport in Plants & Humans", logs: [] },
+              { id: "b8", unit: "2. Structures & Functions", title: "Excretion (Kidney) & Co-ordination (Nerves/Hormones)", logs: [] },
+              { id: "b9", unit: "3. Reproduction & Inheritance", title: "Reproduction, DNA, Mitosis, Meiosis & Punnett Squares", logs: [] },
+              { id: "b10", unit: "4-5. Ecology & Resources", title: "Ecosystems, Cycles, Genetic Modification & Cloning", logs: [] }
+            ]
+          },
+          {
+            id: "chem-4ch1",
+            name: "Chemistry (4CH1)",
+            color: "sky",
+            topics: [
+              { id: "c1", unit: "1. Principles of Chemistry", title: "States of Matter, Separation & Atomic Structure", logs: [{ date: threeDaysAgo, color: "green", note: "" }] },
+              { id: "c2", unit: "1. Principles of Chemistry", title: "Moles, Reacting Masses & Gas Volumes", logs: [{ date: threeDaysAgo, color: "red", note: "Practice empirical formula & titration math" }] },
+              { id: "c3", unit: "1. Principles of Chemistry", title: "Ionic, Covalent, Metallic Bonding & Electrolysis", logs: [] },
+              { id: "c4", unit: "2. Inorganic Chemistry", title: "Group 1, Group 7, Atmosphere & Reactivity Series", logs: [] },
+              { id: "c5", unit: "2. Inorganic Chemistry", title: "Acids, Titrations, Salts & Chemical Tests", logs: [] },
+              { id: "c6", unit: "3. Physical Chemistry", title: "Energetics (Q = mcΔT), Rates & Equilibria", logs: [] },
+              { id: "c7", unit: "4. Organic Chemistry", title: "Crude Oil, Alkanes, Alkenes, Alcohols & Polymers", logs: [] }
+            ]
+          },
+          {
+            id: "phys-4ph1",
+            name: "Physics (4PH1)",
+            color: "violet",
+            topics: [
+              { id: "p1", unit: "1. Forces & Motion", title: "Movement Graphs, F = ma, Momentum & Moments", logs: [{ date: sixDaysAgo, color: "orange", note: "Check v² = u² + 2as" }] },
+              { id: "p2", unit: "2. Electricity", title: "Mains Electricity, Circuits (V = IR) & Static Charge", logs: [] },
+              { id: "p3", unit: "3. Waves", title: "Wave Properties, EM Spectrum, Refraction & TIR", logs: [] },
+              { id: "p4", unit: "4. Energy", title: "Energy Transfers, Work, Power & Resources", logs: [] },
+              { id: "p5", unit: "5. Solids, Liquids & Gases", title: "Density, Pressure, Specific Heat Capacity & Gas Laws", logs: [] },
+              { id: "p6", unit: "6. Magnetism", title: "Magnets, Motors & Electromagnetic Induction", logs: [] },
+              { id: "p7", unit: "7. Radioactivity", title: "Alpha/Beta/Gamma, Half-Life, Fission & Fusion", logs: [] },
+              { id: "p8", unit: "8. Astrophysics", title: "Orbits, Stellar Evolution & Cosmology (Red-shift)", logs: [] }
+            ]
+          }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.subjects)) {
+            state = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.error("Storage read error", e);
+      }
+      state = getEdexcelPreset();
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error("Storage write error", e);
+      }
+    }
+
+    // =========================================================================
+    // DATE & HELPER FUNCTIONS
+    // =========================================================================
+    function getISOOffset(days = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function formatShortDate(iso) {
+      if (!iso) return "";
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const parts = iso.split("-");
+      if (parts.length !== 3) return iso;
+      const day = parseInt(parts[2], 10);
+      const mIdx = parseInt(parts[1], 10) - 1;
+      return `${day} ${months[mIdx] || parts[1]}`;
+    }
+
+    function relativeDaysLabel(iso) {
+      if (!iso) return "Not started";
+      const today = new Date(getISOOffset(0));
+      const target = new Date(iso);
+      const diff = Math.round((today - target) / (1000 * 60 * 60 * 24));
+      if (diff <= 0) return "Today";
+      if (diff === 1) return "1d ago";
+      return `${diff}d ago`;
+    }
+
+    function getLatestLog(topic) {
+      if (!topic.logs || topic.logs.length === 0) return null;
+      return topic.logs[topic.logs.length - 1];
+    }
+
+    function getSubjectStats(sub) {
+      const total = sub.topics.length;
+      let green = 0;
+      let redOrOrange = 0;
+      sub.topics.forEach(t => {
+        const latest = getLatestLog(t);
+        if (!latest) return;
+        if (latest.color === "green") green++;
+        if (latest.color === "red" || latest.color === "orange") redOrOrange++;
+      });
+      const pct = total > 0 ? Math.round((green / total) * 100) : 0;
+      return { total, green, redOrOrange, pct };
+    }
+
+    function uid(prefix = "id") {
+      return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    }
+
+    function escapeHTML(str) {
+      const div = document.createElement("div");
+      div.textContent = str || "";
+      return div.innerHTML;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("opacity-0");
+      t.classList.add("opacity-100");
+      clearTimeout(window._toastTimeout);
+      window._toastTimeout = setTimeout(() => {
+        t.classList.remove("opacity-100");
+        t.classList.add("opacity-0");
+      }, 2200);
+    }
+
+    // =========================================================================
+    // NAVIGATION & RENDER PIPELINE
+    // =========================================================================
+    function switchTab(tabName) {
+      const validTab = ["focus", "topics", "ai"].includes(tabName) ? tabName : "focus";
+      state.activeTab = validTab;
+      saveState();
+
+      ["focus", "topics", "ai"].forEach(t => {
+        const viewEl = document.getElementById(`view-${t}`);
+        const btnEl = document.getElementById(`nav-btn-${t}`);
+        if (!viewEl || !btnEl) return;
+        if (t === validTab) {
+          viewEl.classList.remove("hidden");
+          btnEl.classList.add("text-indigo-600");
+          btnEl.classList.remove("text-slate-400");
+        } else {
+          viewEl.classList.add("hidden");
+          btnEl.classList.remove("text-indigo-600");
+          btnEl.classList.add("text-slate-400");
+        }
+      });
+
+      renderAll();
+    }
+
+    function jumpToTopicsFilter(ragColor) {
+      const sel = document.getElementById("topic-rag-filter");
+      if (sel) sel.value = ragColor;
+      switchTab("topics");
+    }
+
+    function renderAll() {
+      document.getElementById("header-title").textContent = state.title || "RetroFlow";
+
+      const now = new Date();
+      document.getElementById("today-date-label").textContent = now.toLocaleDateString("en-GB", {
+        weekday: "short", day: "numeric", month: "short"
+      });
+
+      const badge = document.getElementById("exam-countdown-badge");
+      if (state.examDate) {
+        const today = new Date(getISOOffset(0));
+        const exam = new Date(state.examDate);
+        const daysLeft = Math.ceil((exam - today) / (1000 * 60 * 60 * 24));
+        if (daysLeft >= 0) {
+          badge.textContent = `${daysLeft}d to exams`;
+          badge.classList.remove("hidden");
+        } else {
+          badge.classList.add("hidden");
+        }
+      } else {
+        badge.classList.add("hidden");
+      }
+
+      renderFocusTab();
+      renderTopicsTab();
+    }
+
+    function renderFocusTab() {
+      let total = 0;
+      const counts = { red: 0, orange: 0, yellow: 0, green: 0, unstarted: 0 };
+      const allItems = [];
+
+      state.subjects.forEach(sub => {
+        sub.topics.forEach(topic => {
+          total++;
+          const latest = getLatestLog(topic);
+          const status = latest ? latest.color : "unstarted";
+          counts[status] = (counts[status] || 0) + 1;
+          allItems.push({ subject: sub, topic, latest, status });
+        });
+      });
+
+      const masteryPct = total > 0 ? Math.round((counts.green / total) * 100) : 0;
+      document.getElementById("focus-mastery-pct").textContent = `${masteryPct}%`;
+      document.getElementById("focus-total-label").textContent = `${counts.green} of ${total} topics mastered`;
+
+      document.getElementById("focus-cnt-red").textContent = counts.red;
+      document.getElementById("focus-cnt-orange").textContent = counts.orange;
+      document.getElementById("focus-cnt-yellow").textContent = counts.yellow;
+      document.getElementById("focus-cnt-green").textContent = counts.green;
+
+      document.getElementById("focus-bar-green").style.width = total ? `${(counts.green / total) * 100}%` : "0%";
+      document.getElementById("focus-bar-yellow").style.width = total ? `${(counts.yellow / total) * 100}%` : "0%";
+      document.getElementById("focus-bar-orange").style.width = total ? `${(counts.orange / total) * 100}%` : "0%";
+      document.getElementById("focus-bar-red").style.width = total ? `${(counts.red / total) * 100}%` : "0%";
+
+      const weights = { red: 1, orange: 2, unstarted: 3, yellow: 4, green: 5 };
+      const queue = [...allItems].sort((a, b) => {
+        const diff = weights[a.status] - weights[b.status];
+        if (diff !== 0) return diff;
+        const dA = a.latest ? a.latest.date : "0000-00-00";
+        const dB = b.latest ? b.latest.date : "0000-00-00";
+        return dA.localeCompare(dB);
+      }).slice(0, 4);
+
+      const container = document.getElementById("smart-queue-container");
+      if (queue.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl border border-dashed border-slate-300 p-6 text-center space-y-3">
+            <p class="text-sm font-semibold text-slate-700">No topics yet!</p>
+            <p class="text-xs text-slate-500">Use the AI Build tab to generate your subjects automatically.</p>
+            <button type="button" onclick="switchTab('ai')" class="h-11 px-5 rounded-2xl bg-indigo-600 text-white text-xs font-bold tap-scale">
+              Go to AI Build
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = queue.map(item => buildTopicCardHTML(item.subject, item.topic)).join("");
+    }
+
+    function renderTopicsTab() {
+      const strip = document.getElementById("subject-pills-strip");
+      const selId = state.selectedSubjectId;
+
+      let pillsHtml = `
+        <button type="button" onclick="selectSubjectFilter('all')"
+          class="h-11 px-4 rounded-2xl text-xs font-bold whitespace-nowrap shrink-0 tap-scale transition ${selId === "all" ? "bg-slate-900 text-white shadow-xs" : "bg-white border border-slate-200/90 text-slate-700"}">
+          All (${state.subjects.reduce((acc, s) => acc + s.topics.length, 0)})
+        </button>
+      `;
+
+      state.subjects.forEach(sub => {
+        const active = selId === sub.id;
+        pillsHtml += `
+          <button type="button" onclick="selectSubjectFilter('${sub.id}')"
+            class="h-11 px-4 rounded-2xl text-xs font-bold whitespace-nowrap shrink-0 tap-scale transition ${active ? "bg-slate-900 text-white shadow-xs" : "bg-white border border-slate-200/90 text-slate-700"}">
+            ${escapeHTML(sub.name)}
+          </button>
+        `;
+      });
+      strip.innerHTML = pillsHtml;
+
+      const banner = document.getElementById("active-subject-banner");
+      const overviewGrid = document.getElementById("all-subjects-overview");
+      const activeSub = state.subjects.find(s => s.id === selId);
+
+      if (activeSub) {
+        banner.classList.remove("hidden");
+        overviewGrid.classList.add("hidden");
+        const stats = getSubjectStats(activeSub);
+        document.getElementById("active-subject-title").textContent = activeSub.name;
+        document.getElementById("active-subject-count").textContent = `${stats.total} topics • ${stats.redOrOrange} need review`;
+        document.getElementById("active-subject-mastery").textContent = `${stats.pct}% (${stats.green}/${stats.total})`;
+        document.getElementById("active-subject-bar").style.width = `${stats.pct}%`;
+      } else {
+        banner.classList.add("hidden");
+        if (state.subjects.length > 0) {
+          overviewGrid.classList.remove("hidden");
+          overviewGrid.innerHTML = `
+            <div class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+              ${state.subjects.map(sub => {
+                const stats = getSubjectStats(sub);
+                return `
+                  <button type="button" onclick="selectSubjectFilter('${sub.id}')"
+                    class="min-w-[165px] bg-white rounded-2xl border border-slate-200/80 p-3 text-left shrink-0 tap-scale transition">
+                    <div class="text-xs font-extrabold text-slate-900 truncate">${escapeHTML(sub.name)}</div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 mt-1">
+                      <span>${stats.green}/${stats.total} green</span>
+                      <span class="font-bold text-emerald-700">${stats.pct}%</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-2">
+                      <div class="h-full bg-emerald-500 rounded-full" style="width: ${stats.pct}%"></div>
+                    </div>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          `;
+        } else {
+          overviewGrid.classList.add("hidden");
+        }
+      }
+
+      const query = document.getElementById("topic-search-input").value.trim().toLowerCase();
+      const ragFilter = document.getElementById("topic-rag-filter").value;
+      const listContainer = document.getElementById("topics-cards-list");
+
+      const matchingCards = [];
+      state.subjects.forEach(sub => {
+        if (selId !== "all" && sub.id !== selId) return;
+        sub.topics.forEach(topic => {
+          const latest = getLatestLog(topic);
+          const status = latest ? latest.color : "unstarted";
+          const textMatch = !query ||
+            topic.title.toLowerCase().includes(query) ||
+            (topic.unit && topic.unit.toLowerCase().includes(query)) ||
+            sub.name.toLowerCase().includes(query);
+          const ragMatch = ragFilter === "all" || status === ragFilter;
+          if (textMatch && ragMatch) {
+            matchingCards.push(buildTopicCardHTML(sub, topic));
+          }
+        });
+      });
+
+      if (matchingCards.length === 0) {
+        listContainer.innerHTML = `
+          <div class="bg-white rounded-3xl border border-dashed border-slate-300 p-8 text-center space-y-2">
+            <p class="text-sm font-bold text-slate-800">No matching topics</p>
+            <p class="text-xs text-slate-500">Try clearing your filter or generate new topics with AI.</p>
+          </div>
+        `;
+      } else {
+        listContainer.innerHTML = matchingCards.join("");
+      }
+    }
+
+    function buildTopicCardHTML(subject, topic) {
+      const latest = getLatestLog(topic);
+      const cfg = latest ? RAG_CONFIG[latest.color] : null;
+      const accentBorder = cfg ? cfg.accentBar : "border-l-slate-300";
+      const statusBadge = cfg
+        ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${cfg.badge}">${cfg.label} • ${relativeDaysLabel(latest.date)}</span>`
+        : `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200/80">Unstarted</span>`;
+
+      let historyStripHtml = "";
+      if (topic.logs && topic.logs.length > 0) {
+        const recentLogs = topic.logs.slice(-4);
+        const pills = recentLogs.map((log, idx) => {
+          const logCfg = RAG_CONFIG[log.color] || RAG_CONFIG.yellow;
+          const arrow = idx < recentLogs.length - 1 ? `<span class="text-slate-300 text-xs">→</span>` : "";
+          return `
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold ${logCfg.pill}">
+              ${formatShortDate(log.date)}
+            </span>${arrow}
+          `;
+        }).join("");
+        historyStripHtml = `
+          <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+            <span class="text-[10px] font-semibold text-slate-400 mr-0.5">History:</span>
+            ${pills}
+          </div>
+        `;
+      }
+
+      const noteHtml = latest && latest.note
+        ? `<p class="text-xs text-slate-500 italic line-clamp-1">"${escapeHTML(latest.note)}"</p>`
+        : "";
+
+      return `
+        <article class="bg-white rounded-3xl border border-slate-200/90 border-l-4 ${accentBorder} p-4 shadow-xs space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100">${escapeHTML(subject.name)}</span>
+                ${topic.unit ? `<span class="text-slate-500 font-semibold truncate">${escapeHTML(topic.unit)}</span>` : ""}
+              </div>
+              <h4 class="text-[15px] font-bold text-slate-900 leading-snug mt-1.5">${escapeHTML(topic.title)}</h4>
+            </div>
+            <div class="shrink-0">
+              ${statusBadge}
+            </div>
+          </div>
+
+          ${noteHtml}
+          ${historyStripHtml}
+
+          <div class="pt-1 flex items-center gap-2">
+            <button type="button" onclick="openSessionSheet('${subject.id}', '${topic.id}')"
+              class="flex-1 h-11 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 tap-scale transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>Log Session</span>
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    function selectSubjectFilter(id) {
+      state.selectedSubjectId = id;
+      saveState();
+      renderTopicsTab();
+    }
+
+    // =========================================================================
+    // 25-MINUTE ACTIVE RECALL POMODORO TIMER
+    // =========================================================================
+    function updateTimerDisplay() {
+      const mins = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
+      const secs = String(timerSeconds % 60).padStart(2, "0");
+      document.getElementById("timer-display").textContent = `${mins}:${secs}`;
+    }
+
+    function toggleTimer() {
+      const btn = document.getElementById("timer-toggle-btn");
+      const badge = document.getElementById("timer-mode-badge");
+
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        btn.textContent = "Resume";
+        btn.classList.remove("bg-amber-500");
+        btn.classList.add("bg-indigo-600");
+        badge.textContent = "Paused";
+      } else {
+        btn.textContent = "Pause";
+        btn.classList.remove("bg-indigo-600");
+        btn.classList.add("bg-amber-500");
+        badge.textContent = "Active Recall";
+        timerInterval = setInterval(() => {
+          if (timerSeconds > 0) {
+            timerSeconds--;
+            updateTimerDisplay();
+          } else {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            btn.textContent = "Start";
+            badge.textContent = "Done!";
+            showToast("25-min sprint complete! Log your topic now.");
+          }
+        }, 1000);
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerSeconds = 25 * 60;
+      updateTimerDisplay();
+      const btn = document.getElementById("timer-toggle-btn");
+      btn.textContent = "Start";
+      btn.classList.remove("bg-amber-500");
+      btn.classList.add("bg-indigo-600");
+      document.getElementById("timer-mode-badge").textContent = "Focus";
+    }
+
+    // =========================================================================
+    // SLIDE-UP SESSION SHEET + IN-SHEET AI MINI-QUIZ
+    // =========================================================================
+    function openSessionSheet(subjectId, topicId) {
+      const sub = state.subjects.find(s => s.id === subjectId);
+      const topic = sub && sub.topics.find(t => t.id === topicId);
+      if (!sub || !topic) return;
+
+      const latest = getLatestLog(topic);
+      activeSheetContext = {
+        subjectId,
+        topicId,
+        selectedColor: latest ? latest.color : "yellow"
+      };
+
+      document.getElementById("sheet-subject-badge").textContent = `${sub.name}${topic.unit ? " • " + topic.unit : ""}`;
+      document.getElementById("sheet-topic-title").textContent = topic.title;
+      document.getElementById("sheet-date-input").value = getISOOffset(0);
+      document.getElementById("sheet-note-input").value = "";
+
+      const quizBox = document.getElementById("quiz-questions-container");
+      quizBox.classList.add("hidden");
+      quizBox.innerHTML = "";
+      document.getElementById("quiz-gen-btn").textContent = "Quiz Me";
+      document.getElementById("quiz-gen-btn").disabled = false;
+
+      const histSection = document.getElementById("sheet-history-section");
+      const histList = document.getElementById("sheet-history-list");
+      if (topic.logs && topic.logs.length > 0) {
+        histSection.classList.remove("hidden");
+        histList.innerHTML = topic.logs.map((log, index) => {
+          const c = RAG_CONFIG[log.color] || RAG_CONFIG.yellow;
+          return `
+            <div class="flex items-center justify-between gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/70">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${c.pill}">${c.label}</span>
+                <span class="text-xs font-semibold text-slate-700">${formatShortDate(log.date)}</span>
+                ${log.note ? `<span class="text-xs text-slate-500 truncate">— ${escapeHTML(log.note)}</span>` : ""}
+              </div>
+              <button type="button" onclick="deleteSingleLog(${index})" class="text-[11px] font-bold text-rose-500 px-2 py-1">Remove</button>
+            </div>
+          `;
+        }).join("");
+      } else {
+        histSection.classList.add("hidden");
+      }
+
+      selectSheetColor(activeSheetContext.selectedColor);
+      document.getElementById("session-sheet").classList.remove("sheet-hidden");
+    }
+
+    function closeSessionSheet() {
+      document.getElementById("session-sheet").classList.add("sheet-hidden");
+      activeSheetContext = null;
+    }
+
+    function selectSheetColor(color) {
+      if (!activeSheetContext) return;
+      activeSheetContext.selectedColor = color;
+      document.querySelectorAll(".rag-choice-btn").forEach(btn => {
+        if (btn.getAttribute("data-rag") === color) {
+          btn.classList.add("border-slate-900", "bg-slate-50", "ring-2", "ring-slate-900/10");
+          btn.classList.remove("border-slate-200");
+        } else {
+          btn.classList.remove("border-slate-900", "bg-slate-50", "ring-2", "ring-slate-900/10");
+          btn.classList.add("border-slate-200");
+        }
+      });
+    }
+
+    function saveNewSessionLog() {
+      if (!activeSheetContext) return;
+      const { subjectId, topicId, selectedColor } = activeSheetContext;
+      const sub = state.subjects.find(s => s.id === subjectId);
+      const topic = sub && sub.topics.find(t => t.id === topicId);
+      if (!topic) return;
+
+      const dateVal = document.getElementById("sheet-date-input").value || getISOOffset(0);
+      const noteVal = document.getElementById("sheet-note-input").value.trim();
+
+      if (!Array.isArray(topic.logs)) topic.logs = [];
+      topic.logs.push({
+        date: dateVal,
+        color: selectedColor,
+        note: noteVal
+      });
+
+      saveState();
+      closeSessionSheet();
+      renderAll();
+      showToast(`Logged ${RAG_CONFIG[selectedColor].label} session!`);
+    }
+
+    function deleteSingleLog(logIndex) {
+      if (!activeSheetContext) return;
+      const { subjectId, topicId } = activeSheetContext;
+      const sub = state.subjects.find(s => s.id === subjectId);
+      const topic = sub && sub.topics.find(t => t.id === topicId);
+      if (!topic || !topic.logs) return;
+
+      topic.logs.splice(logIndex, 1);
+      saveState();
+      openSessionSheet(subjectId, topicId);
+      renderAll();
+      showToast("Log removed");
+    }
+
+    // =========================================================================
+    // GEMINI API + GUARANTEED FALLBACK GENERATORS
+    // =========================================================================
+    async function callGeminiWithBackoff(payload, maxRetries = 2) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      let delay = 700;
+
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            if (response.status === 429 && attempt < maxRetries) {
+              await new Promise(r => setTimeout(r, delay));
+              delay *= 2;
+              continue;
+            }
+            throw new Error(`API error (${response.status})`);
+          }
+
+          const data = await response.json();
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!text) throw new Error("Empty response from AI");
+          return text;
+        } catch (err) {
+          if (attempt === maxRetries) throw err;
+          await new Promise(r => setTimeout(r, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    function buildFallbackSyllabus(promptText) {
+      const lower = promptText.toLowerCase();
+      if (lower.includes("igcse") || (lower.includes("biology") && lower.includes("chemistry"))) {
+        return getEdexcelPreset();
+      }
+
+      const rawParts = promptText
+        .split(/,|&|\band\b|\+|\/|\n/i)
+        .map(s => s.trim())
+        .filter(s => s.length > 1);
+
+      const subjectNames = rawParts.length > 0 ? rawParts.slice(0, 5) : [promptText.trim() || "Custom Subject"];
+
+      return {
+        timetableTitle: `${subjectNames[0]} Revision`,
+        subjects: subjectNames.map(name => ({
+          id: uid("sub"),
+          name,
+          color: "indigo",
+          topics: [
+            { id: uid("top"), unit: "Core Foundations", title: `Key Definitions, Terms & Core Concepts — ${name}`, logs: [] },
+            { id: uid("top"), unit: "Core Foundations", title: `Fundamental Principles & Mechanisms — ${name}`, logs: [] },
+            { id: uid("top"), unit: "Methods & Skills", title: `Practicals, Data Analysis & Problem Solving — ${name}`, logs: [] },
+            { id: uid("top"), unit: "Applications", title: `Real-World Case Studies & Comparisons — ${name}`, logs: [] },
+            { id: uid("top"), unit: "Exam Mastery", title: `High-Yield Past Paper Questions & Common Pitfalls — ${name}`, logs: [] }
+          ]
+        }))
+      };
+    }
+
+    function buildFallbackMiniQuiz(subjectName, topicTitle) {
+      return [
+        {
+          question: `Summarize the core principle or key definitions of "${topicTitle}" in ${subjectName} without looking at notes.`,
+          answer: `State the primary concept clearly, name its key components/variables, and explain how they interact.`
+        },
+        {
+          question: `What is one common mistake or exam trap students make on "${topicTitle}"?`,
+          answer: `Mixing up similar terms, forgetting units/conditions, or skipping step-by-step reasoning.`
+        },
+        {
+          question: `How does "${topicTitle}" connect to broader ideas or real-world examples in ${subjectName}?`,
+          answer: `Link the mechanism to a concrete scenario or experiment and check how changing a variable affects the outcome.`
+        }
+      ];
+    }
+
+    function fillAiPrompt(text) {
+      document.getElementById("ai-prompt-input").value = text;
+    }
+
+    async function generateSyllabusWithAI() {
+      const promptInput = document.getElementById("ai-prompt-input").value.trim();
+      const examDateInput = document.getElementById("ai-exam-date").value;
+      const importMode = document.getElementById("ai-mode-select").value;
+      const btn = document.getElementById("ai-generate-btn");
+      const statusBox = document.getElementById("ai-status-box");
+
+      if (!promptInput) {
+        showToast("Type what subjects you are studying first!");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = `
+        <svg class="w-4 h-4 animate-spin text-white" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+        </svg>
+        <span>Generating Syllabus...</span>
+      `;
+      statusBox.className = "p-3.5 rounded-2xl text-xs font-medium bg-indigo-50 text-indigo-800 border border-indigo-100";
+      statusBox.textContent = "Building your custom syllabus breakdown...";
+      statusBox.classList.remove("hidden");
+
+      const systemPrompt = "You are an expert academic curriculum designer. Given a student's description of their subjects, exam board, or course, generate a clean, well-structured retrospective revision syllabus broken into subjects, units/modules, and concise, testable topic titles (6 to 10 topics per subject).";
+
+      const payload = {
+        contents: [{
+          parts: [{ text: `Create a retrospective revision timetable syllabus for: ${promptInput}` }]
+        }],
+        systemInstruction: {
+          parts: [{ text: systemPrompt }]
+        },
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              timetableTitle: { type: "STRING" },
+              subjects: {
+                type: "ARRAY",
+                items: {
+                  type: "OBJECT",
+                  properties: {
+                    name: { type: "STRING" },
+                    topics: {
+                      type: "ARRAY",
+                      items: {
+                        type: "OBJECT",
+                        properties: {
+                          unit: { type: "STRING" },
+                          title: { type: "STRING" }
+                        },
+                        required: ["unit", "title"]
+                      }
+                    }
+                  },
+                  required: ["name", "topics"]
+                }
+              }
+            },
+            required: ["timetableTitle", "subjects"]
+          }
+        }
+      };
+
+      try {
+        let formattedSubjects = [];
+        let titleFromResult = "";
+
+        try {
+          const rawJson = await callGeminiWithBackoff(payload);
+          const parsed = JSON.parse(rawJson);
+          if (!parsed.subjects || !Array.isArray(parsed.subjects) || parsed.subjects.length === 0) {
+            throw new Error("Empty subject list");
+          }
+          titleFromResult = parsed.timetableTitle || "";
+          formattedSubjects = parsed.subjects.map(sub => ({
+            id: uid("sub"),
+            name: sub.name,
+            color: "indigo",
+            topics: (sub.topics || []).map(t => ({
+              id: uid("top"),
+              unit: t.unit || "",
+              title: t.title,
+              logs: []
+            }))
+          }));
+        } catch (apiErr) {
+          const fallback = buildFallbackSyllabus(promptInput);
+          titleFromResult = fallback.timetableTitle;
+          formattedSubjects = fallback.subjects;
+        }
+
+        if (importMode === "replace") {
+          state.subjects = formattedSubjects;
+          if (titleFromResult) state.title = titleFromResult;
+        } else {
+          state.subjects.push(...formattedSubjects);
+          if (state.subjects.length === formattedSubjects.length && titleFromResult) {
+            state.title = titleFromResult;
+          }
+        }
+
+        if (examDateInput) {
+          state.examDate = examDateInput;
+        }
+
+        state.selectedSubjectId = "all";
+        saveState();
+
+        statusBox.classList.add("hidden");
+        showToast(`Created ${formattedSubjects.length} subject${formattedSubjects.length === 1 ? "" : "s"}!`);
+        switchTab("topics");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `
+          <svg class="w-4 h-4 text-amber-300" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+          </svg>
+          <span>Generate Timetable with AI</span>
+        `;
+      }
+    }
+
+    async function generateTopicMiniQuiz() {
+      if (!activeSheetContext) return;
+      const { subjectId, topicId } = activeSheetContext;
+      const sub = state.subjects.find(s => s.id === subjectId);
+      const topic = sub && sub.topics.find(t => t.id === topicId);
+      if (!sub || !topic) return;
+
+      const btn = document.getElementById("quiz-gen-btn");
+      const container = document.getElementById("quiz-questions-container");
+
+      btn.disabled = true;
+      btn.textContent = "Thinking...";
+      container.classList.remove("hidden");
+      container.innerHTML = `<p class="text-xs text-indigo-700 animate-pulse">Creating active recall questions...</p>`;
+
+      const payload = {
+        contents: [{
+          parts: [{
+            text: `Subject: ${sub.name}\nUnit: ${topic.unit || "General"}\nTopic: ${topic.title}\nGenerate 3 short, high-yield active recall exam questions with concise model answers so the student can test themselves.`
+          }]
+        }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                question: { type: "STRING" },
+                answer: { type: "STRING" }
+              },
+              required: ["question", "answer"]
+            }
+          }
+        }
+      };
+
+      try {
+        let questions = [];
+        try {
+          const rawJson = await callGeminiWithBackoff(payload);
+          questions = JSON.parse(rawJson);
+          if (!Array.isArray(questions) || questions.length === 0) {
+            throw new Error("No questions returned");
+          }
+        } catch (err) {
+          questions = buildFallbackMiniQuiz(sub.name, topic.title);
+        }
+
+        container.innerHTML = questions.map((q, idx) => `
+          <details class="bg-white rounded-xl border border-indigo-100 p-2.5 text-xs group">
+            <summary class="font-bold text-slate-900 cursor-pointer list-none flex items-start justify-between gap-2">
+              <span>${idx + 1}. ${escapeHTML(q.question)}</span>
+              <span class="text-[10px] font-bold text-indigo-600 shrink-0">Tap answer</span>
+            </summary>
+            <p class="mt-2 pt-2 border-t border-slate-100 text-slate-600 leading-relaxed select-text">
+              ${escapeHTML(q.answer)}
+            </p>
+          </details>
+        `).join("");
+        btn.textContent = "New Quiz";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function loadEdexcelInstantPreset() {
+      const preset = getEdexcelPreset();
+      state.subjects = preset.subjects;
+      state.title = preset.title;
+      state.selectedSubjectId = "all";
+      saveState();
+      showToast("Loaded Edexcel IGCSE Sciences!");
+      switchTab("topics");
+    }
+
+    // =========================================================================
+    // MANUAL ADD SHEET & SETTINGS SHEET
+    // =========================================================================
+    function openAddManualSheet(preselectCurrent = false) {
+      const select = document.getElementById("manual-subject-select");
+      select.innerHTML = `<option value="__new__">+ Create New Subject</option>` +
+        state.subjects.map(s => `<option value="${s.id}">${escapeHTML(s.name)}</option>`).join("");
+
+      if (preselectCurrent && state.selectedSubjectId !== "all") {
+        select.value = state.selectedSubjectId;
+      } else {
+        select.value = "__new__";
+      }
+
+      document.getElementById("manual-new-subject-name").value = "";
+      document.getElementById("manual-unit-input").value = "";
+      document.getElementById("manual-topics-textarea").value = "";
+      toggleNewSubjectField();
+      document.getElementById("manual-sheet").classList.remove("sheet-hidden");
+    }
+
+    function closeManualSheet() {
+      document.getElementById("manual-sheet").classList.add("sheet-hidden");
+    }
+
+    function toggleNewSubjectField() {
+      const val = document.getElementById("manual-subject-select").value;
+      const wrapper = document.getElementById("new-subject-fields");
+      if (val === "__new__") {
+        wrapper.classList.remove("hidden");
+      } else {
+        wrapper.classList.add("hidden");
+      }
+    }
+
+    function saveManualEntries() {
+      const subChoice = document.getElementById("manual-subject-select").value;
+      const unitVal = document.getElementById("manual-unit-input").value.trim();
+      const rawLines = document.getElementById("manual-topics-textarea").value
+        .split("\n")
+        .map(l => l.trim())
+        .filter(Boolean);
+
+      let targetSubject = null;
+
+      if (subChoice === "__new__") {
+        const newName = document.getElementById("manual-new-subject-name").value.trim();
+        if (!newName) {
+          showToast("Enter a subject name");
+          return;
+        }
+        targetSubject = {
+          id: uid("sub"),
+          name: newName,
+          color: "indigo",
+          topics: []
+        };
+        state.subjects.push(targetSubject);
+        state.selectedSubjectId = targetSubject.id;
+      } else {
+        targetSubject = state.subjects.find(s => s.id === subChoice);
+      }
+
+      if (!targetSubject) return;
+
+      rawLines.forEach(title => {
+        targetSubject.topics.push({
+          id: uid("top"),
+          unit: unitVal,
+          title,
+          logs: []
+        });
+      });
+
+      saveState();
+      closeManualSheet();
+      renderAll();
+      showToast("Saved to timetable!");
+    }
+
+    function deleteCurrentSubject() {
+      const sub = state.subjects.find(s => s.id === state.selectedSubjectId);
+      if (!sub) return;
+      state.subjects = state.subjects.filter(s => s.id !== sub.id);
+      state.selectedSubjectId = "all";
+      saveState();
+      renderAll();
+      showToast(`Deleted ${sub.name}`);
+    }
+
+    function openSettingsSheet() {
+      document.getElementById("settings-title-input").value = state.title || "";
+      document.getElementById("settings-exam-date-input").value = state.examDate || "";
+      resetConfirmArmed = false;
+      document.getElementById("reset-all-label").textContent = "Reset All Data";
+      document.getElementById("settings-sheet").classList.remove("sheet-hidden");
+    }
+
+    function closeSettingsSheet() {
+      document.getElementById("settings-sheet").classList.add("sheet-hidden");
+    }
+
+    function updateSettingsMeta() {
+      state.title = document.getElementById("settings-title-input").value.trim() || "RetroFlow";
+      state.examDate = document.getElementById("settings-exam-date-input").value;
+      saveState();
+      renderAll();
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `retroflow_backup_${getISOOffset(0)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Backup downloaded!");
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && Array.isArray(parsed.subjects)) {
+            state = parsed;
+            saveState();
+            closeSettingsSheet();
+            renderAll();
+            showToast("Backup restored!");
+          } else {
+            showToast("Invalid backup file");
+          }
+        } catch (err) {
+          showToast("Error reading JSON");
+        }
+        event.target.value = "";
+      };
+      reader.readAsText(file);
+    }
+
+    function handleResetAllClick() {
+      if (!resetConfirmArmed) {
+        resetConfirmArmed = true;
+        document.getElementById("reset-all-label").textContent = "Tap again to confirm erase";
+        return;
+      }
+      state = {
+        title: "RetroFlow",
+        examDate: "",
+        activeTab: "ai",
+        selectedSubjectId: "all",
+        subjects: []
+      };
+      saveState();
+      closeSettingsSheet();
+      switchTab("ai");
+      showToast("All data cleared");
+    }
+
+    // =========================================================================
+    // INITIALIZE
+    // =========================================================================
+    loadState();
+    switchTab(state.activeTab || "focus");
+  </script>
+</body>
+</html>
